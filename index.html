@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; media-src blob: data:; font-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#0b1d39">
+<link rel="icon" href="data:,">
+<title>Prototipo interactivo · Acceso por enlace</title>
+<style>
+*{box-sizing:border-box}body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 80% 0,#233d73,transparent 65%),#09172f;color:white;margin:0;padding:24px;font-family:system-ui,sans-serif}main{max-width:520px}small{font-weight:680;color:#b4c8ef;letter-spacing:.18em;font-size:11px;display:flex;align-items:center;gap:12px}small:before{content:"";display:inline-block;width:12px;height:12px;background:linear-gradient(125deg,#62d9ff,#f799dc);border-radius:4px;transform:rotate(45deg)}h1{font-size:clamp(35px,6.4vw,58px);line-height:1.05;letter-spacing:-.05em;margin:26px 0 16px}p{font-size:17px;line-height:1.55;color:#ccdaf4;max-width:43ch}progress{width:100%;height:6px;accent-color:#7bdbf9}button{cursor:pointer;border:0;border-radius:30px;background:#fff;font-weight:650;color:#0c234a;padding:12px 20px;font-size:15px;margin-top:12px}
+</style>
+</head>
+<body><main aria-live="polite"><small>DEMO DE DISEÑO</small>
+<h1>Vista por invitación</h1><p>Abre el enlace completo que recibiste para probar el diseño. Si escaneaste un QR, comprueba que la dirección incluya todos los caracteres del enlace.</p>
+<progress hidden aria-label="Abriendo demostración"></progress>
+<button type="button" hidden onclick="location.reload()">Volver a intentar</button>
+<noscript>Abre la demostración en un navegador con JavaScript activado.</noscript>
+</main>
+<script>
+(async()=>{
+ const fragment=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}(?:\.(?:esencial|completa))?$/.test(fragment))return;
+ const status=document.querySelector('h1'),sub=document.querySelector('p'),bar=document.querySelector('progress');
+ status.textContent='Abriendo la demo';sub.textContent='Cargando los dos recorridos de prueba…';bar.hidden=false;
+ try{
+   const encoded=fragment.split('.')[0].replaceAll('-','+').replaceAll('_','/')+'=';
+   const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(encoded),s=>s.charCodeAt(0)),{name:'AES-GCM'},false,['decrypt']);
+   const res=await fetch('vista.dat?v=8f2c2ca8032a',{referrerPolicy:'no-referrer'});
+   if(!res.ok)throw new Error();
+   const bytes=new Uint8Array(await res.arrayBuffer());
+   const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+   const html=await new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+   if(!html.startsWith('<!DOCTYPE html>')||!html.includes('window.__showcase=true;'))throw new Error();
+   document.open();
+   document.write(html);
+   document.close()
+ }catch{
+   status.textContent='No pudimos abrir la demo';
+   sub.textContent=typeof DecompressionStream==='undefined'?'Prueba en una versión reciente de Chrome, Safari o Firefox.':'Revisa tu conexión y vuelve a abrir el enlace original completo.';
+   bar.hidden=true;document.querySelector('button').hidden=false
+ }
+})();
+</script></body>
+</html>
